@@ -10,14 +10,14 @@ GymTrack is a mobile-first workout tracking web app prototype.
 
 ## Features in this demo
 
-- Dashboard with workout totals and recent activity
+- Dashboard with workout totals, weekly sets, and recent activity
 - Workout logging: exercise, weight, sets, reps, date, and optional body weight
 - Workout history with edit and delete
-- Training volume and exercise load charts
+- Weekly set totals and exercise load charts
 - Personal records based on the heaviest logged load
 - Exercise library with custom exercises
 - Push, Pull, and Leg workout templates
-- Dark and light themes
+- Black-and-red dark and light themes (dark is the default)
 - Export and clear local demo data
 - Responsive layout for phone and desktop
 
