@@ -23,6 +23,7 @@
       <nav class="side-nav" aria-label="Main navigation">
         <button class="nav-link active" data-page="dashboard"><span class="nav-icon">◫</span> Overview</button>
         <button class="nav-link" data-page="workout"><span class="nav-icon">＋</span> Workout</button>
+        <button class="nav-link" data-page="calories"><span class="nav-icon">◉</span> Calories</button>
         <button class="nav-link" data-page="history"><span class="nav-icon">↺</span> History</button>
         <button class="nav-link" data-page="progress"><span class="nav-icon">⌁</span> Progress</button>
         <button class="nav-link" data-page="records"><span class="nav-icon">♜</span> Personal records</button>
@@ -73,6 +74,23 @@
             <button type="button" class="add-exercise-button" id="addExercise">＋ Add exercise</button>
             <div class="form-footer"><span class="muted small">You can edit this session later in History.</span><button class="primary-button" type="submit">Save workout <span>→</span></button></div>
           </form>
+        </section>
+
+        <section class="page" id="page-calories">
+          <div class="page-heading"><div><p class="eyebrow">DAILY FOOD JOURNAL</p><h1>Calories</h1><p class="muted">Catat asupan makanan dan minuman harianmu.</p></div></div>
+          <div class="stats-grid calories-stats"><article class="stat-card"><div class="stat-top"><span>Total calories recorded</span><span class="stat-symbol">◉</span></div><strong id="caloriesDailyTotal">0</strong><small>For the selected date</small></article><article class="stat-card"><div class="stat-top"><span>Food entries</span><span class="stat-symbol">▤</span></div><strong id="caloriesEntryCount">0</strong><small>Meals and snacks logged</small></article></div>
+          <div class="progress-grid calories-grid">
+            <form class="panel calories-form" id="caloriesForm">
+              <div class="panel-heading"><div><p class="eyebrow">NEW ENTRY</p><h2>Add food or drink</h2></div></div>
+              <label class="field">Date<input id="caloriesDate" type="date" required></label>
+              <label class="field">Food or drink<input id="foodName" type="text" maxlength="100" placeholder="e.g. Rice and chicken" required></label>
+              <label class="field">Meal<select id="foodMeal"><option>Breakfast</option><option>Lunch</option><option>Dinner</option><option>Snack</option></select></label>
+              <label class="field">Calories (kcal)<input id="foodCalories" type="number" min="0" max="100000" step="1" placeholder="e.g. 450" required></label>
+              <button class="primary-button" type="submit">Save entry <span>→</span></button>
+              <p class="muted small">Use the calorie information from the food label or a reliable nutrition source when available.</p>
+            </form>
+            <article class="panel"><div class="panel-heading"><div><p class="eyebrow">DAILY JOURNAL</p><h2>Food entries</h2></div><span class="count-pill" id="caloriesDateLabel">Today</span></div><div id="caloriesList" class="calories-list"><div class="empty-state">No food entries for this date yet.</div></div></article>
+          </div>
         </section>
 
         <section class="page" id="page-history">
