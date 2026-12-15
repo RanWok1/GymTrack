@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#101714">
+  <meta name="theme-color" content="#111111">
   <meta name="description" content="GymTrack — catat latihan, pantau progres, dan simpan personal record.">
   <title>GymTrack — Training Dashboard</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -51,12 +51,12 @@
           <div class="welcome-row"><div><p class="eyebrow">YOUR TRAINING SPACE</p><h1>Good work starts<br class="mobile-break"> with a plan.</h1><p class="muted">Small progress. Consistent effort. Stronger every day.</p></div><button class="primary-button" data-go="workout"><span>＋</span> Log workout</button></div>
           <div class="stats-grid">
             <article class="stat-card"><div class="stat-top"><span>Total workouts</span><span class="stat-symbol">↗</span></div><strong id="statWorkouts">0</strong><small>Sessions logged</small></article>
-            <article class="stat-card"><div class="stat-top"><span>Training volume</span><span class="stat-symbol">▥</span></div><strong id="statVolume">0 <i>kg</i></strong><small>Total weight × reps</small></article>
+            <article class="stat-card"><div class="stat-top"><span>Total sets this week</span><span class="stat-symbol">▥</span></div><strong id="statWeeklySets">0</strong><small>Sets completed Monday–Sunday</small></article>
             <article class="stat-card"><div class="stat-top"><span>Best personal record</span><span class="stat-symbol">♜</span></div><strong id="statPR">—</strong><small id="statPRName">No records yet</small></article>
             <article class="stat-card"><div class="stat-top"><span>Current body weight</span><span class="stat-symbol">⌁</span></div><strong id="statBody">— <i>kg</i></strong><small>Latest entry</small></article>
           </div>
           <div class="dashboard-grid">
-            <article class="panel chart-panel"><div class="panel-heading"><div><p class="eyebrow">YOUR ACTIVITY</p><h2>Training volume</h2></div><span class="period-pill">Last 7 days</span></div><div class="chart-wrap"><canvas id="dashboardChart" aria-label="Training volume chart"></canvas><div class="empty-chart" id="chartEmpty">Your workout chart will appear here after your first session.</div></div></article>
+            <article class="panel chart-panel"><div class="panel-heading"><div><p class="eyebrow">YOUR ACTIVITY</p><h2>Weekly sets</h2></div><span class="period-pill">Last 7 days</span></div><div class="chart-wrap"><canvas id="dashboardChart" aria-label="Sets completed chart"></canvas><div class="empty-chart" id="chartEmpty">Your weekly sets chart will appear here after your first session.</div></div></article>
             <article class="panel"><div class="panel-heading"><div><p class="eyebrow">LATEST ACTIVITY</p><h2>Recent workouts</h2></div><button class="text-button" data-go="history">See all →</button></div><div id="recentList" class="activity-list"><div class="empty-state compact">No workouts yet. Your first session is waiting.</div></div></article>
           </div>
           <article class="panel quick-panel"><div><p class="eyebrow">READY WHEN YOU ARE</p><h2>Make today count.</h2><p class="muted">Record your sets, track your progress, and keep showing up.</p></div><button class="secondary-button" data-go="workout">Start a session <span>→</span></button></article>
@@ -82,7 +82,7 @@
 
         <section class="page" id="page-progress">
           <div class="page-heading"><div><p class="eyebrow">MEASURE WHAT MATTERS</p><h1>Your progress</h1><p class="muted">See how your training changes over time.</p></div></div>
-          <div class="stats-grid progress-stats"><article class="stat-card"><div class="stat-top"><span>Total volume</span><span class="stat-symbol">▥</span></div><strong id="progressVolume">0 <i>kg</i></strong><small>Across all sessions</small></article><article class="stat-card"><div class="stat-top"><span>Average volume</span><span class="stat-symbol">⌁</span></div><strong id="averageVolume">0 <i>kg</i></strong><small>Per workout</small></article><article class="stat-card"><div class="stat-top"><span>Exercises logged</span><span class="stat-symbol">▤</span></div><strong id="exerciseCount">0</strong><small>Exercise entries</small></article></div>
+          <div class="stats-grid progress-stats"><article class="stat-card"><div class="stat-top"><span>Total sets this week</span><span class="stat-symbol">▥</span></div><strong id="progressWeeklySets">0</strong><small>Sets completed Monday–Sunday</small></article><article class="stat-card"><div class="stat-top"><span>Total workouts</span><span class="stat-symbol">⌁</span></div><strong id="progressWorkoutCount">0</strong><small>Sessions logged</small></article><article class="stat-card"><div class="stat-top"><span>Exercises logged</span><span class="stat-symbol">▤</span></div><strong id="exerciseCount">0</strong><small>Exercise entries</small></article></div>
           <div class="progress-grid"><article class="panel"><div class="panel-heading"><div><p class="eyebrow">STRENGTH</p><h2>Exercise progress</h2></div></div><label class="field chart-select-label">Choose exercise<select id="progressExercise"><option value="">No exercises yet</option></select></label><div class="chart-wrap tall"><canvas id="progressChart"></canvas><div class="empty-chart" id="progressEmpty">Log an exercise in a few sessions to see its progress.</div></div></article><article class="panel"><div class="panel-heading"><div><p class="eyebrow">BODY METRICS</p><h2>Body weight</h2></div></div><div class="body-weight-current" id="bodyWeightCurrent">— <span>kg</span></div><div id="bodyWeightHistory" class="body-history"><div class="empty-state compact">No body weight entries yet.</div></div></article></div>
         </section>
 
