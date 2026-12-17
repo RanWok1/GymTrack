@@ -111,3 +111,185 @@ document.addEventListener("DOMContentLoaded",()=>{
   document.getElementById("editForm").addEventListener("submit",saveEdit);
   document.getElementById("menuToggle").addEventListener("click",()=>document.getElementById("sidebar").classList.toggle("open"));
 });
+
+// Shared chart period and richer workout editing
+let caloriesChart = null;
+let chartPeriod = "week";
+
+function periodBuckets(period){
+  const now=new Date();
+  const buckets=[];
+  if(period==="year"){
+    for(let i=11;i>=0;i--){
+      const d=new Date(now.getFullYear(),now.getMonth()-i,1);
+      buckets.push({key:`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`,label:d.toLocaleDateString("id-ID",{month:"short",year:"2-digit"})});
+    }
+  } else {
+    const count=period==="month"?30:7;
+    for(let i=count-1;i>=0;i--){
+      const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()-i);
+      const key=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+      buckets.push({key,label:d.toLocaleDateString("id-ID",{day:"numeric",month:period==="week"?"short":"numeric"})});
+    }
+  }
+  return buckets;
+}
+function dateBucket(date,period){
+  if(!date)return "";
+  return period==="year"?date.slice(0,7):date;
+}
+function updatePeriodButtons(){
+  document.querySelectorAll("[data-period]").forEach(button=>button.classList.toggle("active",button.dataset.period===chartPeriod));
+}
+function refreshPeriodCharts(){
+  updatePeriodButtons();
+  renderDashboardChart();
+  renderProgressChart();
+  renderCaloriesChart();
+  renderExerciseSetBreakdown();
+}
+function renderDashboardChart(){
+  const canvas=document.getElementById("dashboardChart");
+  const empty=document.getElementById("chartEmpty");
+  if(!canvas||!empty)return;
+  const buckets=periodBuckets(chartPeriod);
+  const values=buckets.map(bucket=>state.workouts.filter(w=>dateBucket(w.date,chartPeriod)===bucket.key).reduce((sum,w)=>sum+setsFor(w),0));
+  empty.classList.toggle("visible",!values.some(value=>value>0));
+  if(dashboardChart)dashboardChart.destroy();
+  if(typeof Chart==="undefined")return;
+  dashboardChart=new Chart(canvas,{type:"bar",data:{labels:buckets.map(b=>b.label),datasets:[{label:"Sets",data:values,backgroundColor:"#e53935",borderRadius:6,maxBarThickness:27}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>formatNumber(ctx.raw)+" sets"}}},scales:{x:{grid:{display:false},ticks:{color:"#91a197",font:{size:10},maxRotation:0,autoSkip:true}},y:{beginAtZero:true,grid:{color:"rgba(145,161,151,.12)"},ticks:{color:"#91a197",font:{size:10},precision:0}}}}});
+}
+function renderProgress(){
+  document.getElementById("progressWeeklySets").textContent=formatNumber(weeklySetTotal());
+  document.getElementById("progressWorkoutCount").textContent=state.workouts.length;
+  document.getElementById("exerciseCount").textContent=allEntries().length;
+  const names=[...new Set(allEntries().map(ex=>ex.name))].sort();
+  const select=document.getElementById("progressExercise");
+  const previous=select.value;
+  select.innerHTML=names.length?names.map(n=>`<option value="${escapeHTML(n)}">${escapeHTML(n)}</option>`).join(""):'<option value="">No exercises yet</option>';
+  if(names.includes(previous))select.value=previous;
+  renderProgressChart();
+  renderExerciseSetBreakdown();
+  const weights=[...state.bodyWeights].sort((a,b)=>b.date.localeCompare(a.date));
+  document.getElementById("bodyWeightCurrent").innerHTML=weights.length?`${formatNumber(weights[0].weight)} <span>kg</span>`:'— <span>kg</span>';
+  document.getElementById("bodyWeightHistory").innerHTML=weights.length?weights.slice(0,5).map(w=>`<div class="body-history-row"><span>${formatDate(w.date)}</span><span>${formatNumber(w.weight)} kg</span></div>`).join(""):'<div class="empty-state compact">No body weight entries yet.</div>';
+}
+function renderProgressChart(){
+  const name=document.getElementById("progressExercise").value;
+  const entries=allEntries().filter(ex=>ex.name===name);
+  const buckets=periodBuckets(chartPeriod);
+  const values=buckets.map(bucket=>{
+    const matches=entries.filter(ex=>dateBucket(ex.workoutDate,chartPeriod)===bucket.key);
+    return matches.length?Math.max(...matches.map(ex=>Number(ex.weight)||0)):null;
+  });
+  const empty=document.getElementById("progressEmpty");
+  empty.classList.toggle("visible",!entries.length);
+  if(progressChart)progressChart.destroy();
+  if(typeof Chart==="undefined")return;
+  progressChart=new Chart(document.getElementById("progressChart"),{type:"line",data:{labels:buckets.map(b=>b.label),datasets:[{label:"Best load",data:values,borderColor:"#e53935",backgroundColor:"rgba(229,57,53,.12)",fill:true,tension:.3,spanGaps:true,pointRadius:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>ctx.raw===null?"No entry":formatNumber(ctx.raw)+" kg"}}},scales:{x:{grid:{display:false},ticks:{color:"#91a197",maxRotation:0,autoSkip:true}},y:{beginAtZero:true,grid:{color:"rgba(145,161,151,.12)"},ticks:{color:"#91a197",callback:value=>value+" kg"}}}}});
+}
+function renderExerciseSetBreakdown(){
+  const container=document.getElementById("exerciseSetBreakdown");
+  if(!container)return;
+  const buckets=periodBuckets(chartPeriod);
+  const valid=new Set(buckets.map(b=>b.key));
+  const totals=new Map();
+  allEntries().forEach(entry=>{
+    const key=dateBucket(entry.workoutDate,chartPeriod);
+    if(valid.has(key))totals.set(entry.name,(totals.get(entry.name)||0)+(Number(entry.sets)||0));
+  });
+  const rows=[...totals.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
+  container.innerHTML=rows.length?rows.map(([name,total])=>`<div class="exercise-set-row"><span>${escapeHTML(name)}</span><strong>${formatNumber(total)} <small>sets</small></strong></div>`).join(""):'<div class="empty-state compact">No sets recorded in this period.</div>';
+}
+function renderCalories(){
+  const dateInput=document.getElementById("caloriesDate");
+  if(!dateInput.value)dateInput.value=new Date().toISOString().slice(0,10);
+  const date=dateInput.value;
+  const entries=state.foodEntries.filter(entry=>entry.date===date).sort((a,b)=>a.createdAt.localeCompare(b.createdAt));
+  const total=entries.reduce((sum,entry)=>sum+Number(entry.calories||0),0);
+  document.getElementById("caloriesDailyTotal").textContent=formatNumber(total);
+  document.getElementById("caloriesEntryCount").textContent=entries.length;
+  document.getElementById("caloriesDateLabel").textContent=formatDate(date);
+  const groups=["Breakfast","Lunch","Dinner","Snack"];
+  const list=document.getElementById("caloriesList");
+  list.innerHTML=entries.length?groups.map(meal=>{
+    const items=entries.filter(entry=>entry.meal===meal);
+    if(!items.length)return "";
+    return `<div class="calories-meal-group"><h3>${meal}</h3>${items.map(entry=>`<div class="calories-entry"><div><strong>${escapeHTML(entry.name)}</strong><small>${formatNumber(entry.calories)} kcal</small></div><button class="mini-button delete" data-delete-food="${entry.id}" aria-label="Delete ${escapeHTML(entry.name)}">×</button></div>`).join("")}</div>`;
+  }).join(""):'<div class="empty-state">No food entries for this date yet.</div>';
+  list.querySelectorAll("[data-delete-food]").forEach(button=>button.addEventListener("click",()=>deleteFoodEntry(button.dataset.deleteFood)));
+  renderCaloriesChart();
+}
+function renderCaloriesChart(){
+  const canvas=document.getElementById("caloriesChart");
+  const empty=document.getElementById("caloriesChartEmpty");
+  if(!canvas||!empty)return;
+  const buckets=periodBuckets(chartPeriod);
+  const values=buckets.map(bucket=>{
+    const entries=state.foodEntries.filter(entry=>dateBucket(entry.date,chartPeriod)===bucket.key);
+    if(chartPeriod==="year"){
+      const byDay=new Map();
+      entries.forEach(entry=>byDay.set(entry.date,(byDay.get(entry.date)||0)+Number(entry.calories||0)));
+      return byDay.size?Math.round([...byDay.values()].reduce((a,b)=>a+b,0)/byDay.size):null;
+    }
+    return entries.length?entries.reduce((sum,entry)=>sum+Number(entry.calories||0),0):null;
+  });
+  empty.classList.toggle("visible",!values.some(value=>value!==null&&value>0));
+  if(caloriesChart)caloriesChart.destroy();
+  if(typeof Chart==="undefined")return;
+  caloriesChart=new Chart(canvas,{type:"line",data:{labels:buckets.map(b=>b.label),datasets:[{label:chartPeriod==="year"?"Average kcal per logged day":"Calories recorded",data:values,borderColor:"#e53935",backgroundColor:"rgba(229,57,53,.12)",fill:true,tension:.3,spanGaps:true,pointRadius:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>ctx.raw===null?"No entry":formatNumber(ctx.raw)+" kcal"}}},scales:{x:{grid:{display:false},ticks:{color:"#91a197",maxRotation:0,autoSkip:true}},y:{beginAtZero:true,grid:{color:"rgba(145,161,151,.12)"},ticks:{color:"#91a197",callback:value=>formatNumber(value)+" kcal"}}}}});
+}
+function createEditExerciseRow(data={}){
+  const row=document.createElement("div");
+  row.className="edit-exercise-row";
+  const options=allExercises().map(name=>`<option value="${escapeHTML(name)}" ${data.name===name?"selected":""}>${escapeHTML(name)}</option>`).join("");
+  row.innerHTML=`<label class="field">Exercise<select class="edit-row-name"><option value="">Choose exercise</option>${options}</select></label><label class="field">Weight (kg)<input class="edit-row-weight" type="number" min="0" max="2000" step="0.5" value="${data.weight??""}" required></label><label class="field">Sets<input class="edit-row-sets" type="number" min="1" max="100" step="1" value="${data.sets??""}" required></label><label class="field">Reps<input class="edit-row-reps" type="number" min="1" max="1000" step="1" value="${data.reps??""}" required></label><button type="button" class="remove-row edit-remove-row" aria-label="Remove exercise">×</button>`;
+  row.querySelector(".edit-remove-row").addEventListener("click",()=>row.remove());
+  document.getElementById("editExercises").append(row);
+  if(data.name)row.querySelector(".edit-row-name").value=data.name;
+}
+function openEdit(id){
+  const workout=state.workouts.find(item=>item.id===id);
+  if(!workout)return;
+  document.getElementById("editId").value=id;
+  document.getElementById("editName").value=workout.name;
+  document.getElementById("editDate").value=workout.date;
+  const container=document.getElementById("editExercises");
+  container.innerHTML="";
+  (workout.exercises||[]).forEach(ex=>createEditExerciseRow(ex));
+  document.getElementById("editModal").showModal();
+}
+function saveEdit(event){
+  event.preventDefault();
+  const workout=state.workouts.find(item=>item.id===document.getElementById("editId").value);
+  if(!workout)return;
+  const rows=[...document.querySelectorAll(".edit-exercise-row")];
+  const exercises=rows.map(row=>({name:row.querySelector(".edit-row-name").value,weight:Number(row.querySelector(".edit-row-weight").value),sets:Number(row.querySelector(".edit-row-sets").value),reps:Number(row.querySelector(".edit-row-reps").value)}));
+  if(!exercises.length||exercises.some(ex=>!ex.name||!Number.isFinite(ex.weight)||ex.weight<0||ex.sets<1||ex.reps<1)){
+    showToast("Add at least one complete exercise row.");
+    return;
+  }
+  const oldDate=workout.date;
+  const oldWeight=workout.bodyWeight;
+  workout.name=document.getElementById("editName").value.trim();
+  workout.date=document.getElementById("editDate").value;
+  workout.exercises=exercises;
+  if(oldWeight){
+    state.bodyWeights=state.bodyWeights.filter(item=>!(item.date===oldDate&&item.weight===oldWeight));
+    state.bodyWeights.push({date:workout.date,weight:oldWeight});
+  }
+  saveState();
+  document.getElementById("editModal").close();
+  renderAll();
+  showToast("Workout and exercises updated.");
+}
+document.addEventListener("click",event=>{
+  const button=event.target.closest("[data-period]");
+  if(!button)return;
+  chartPeriod=button.dataset.period;
+  refreshPeriodCharts();
+});
+document.addEventListener("DOMContentLoaded",()=>{
+  document.getElementById("addEditExercise").addEventListener("click",()=>createEditExerciseRow());
+  updatePeriodButtons();
+});
